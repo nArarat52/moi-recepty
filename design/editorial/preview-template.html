@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Мои рецепты — дизайн приложения</title>
+  <style>
+    :root { color-scheme: light; --canvas: #e9ded0; --paper: #faf3e9; --ink: #202e24; --muted: #655b51; --pine: #233e2b; --line: #cfbeaa; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.5 "Roboto", Arial, sans-serif; }
+    button, a { font: inherit; }
+    button { cursor: pointer; color: inherit; }
+    button:focus-visible, a:focus-visible { outline: 2px solid #9b4224; outline-offset: 4px; }
+    .masthead { max-width: 1520px; margin: auto; padding: 44px clamp(20px, 4.2vw, 64px) 25px; }
+    .masthead article { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 30px; border-bottom: 1px solid var(--line); }
+    .masthead h1 { margin: 0 0 3px; color: var(--pine); font: 700 clamp(44px, 6.9vw, 91px)/1.04 "Lora", Georgia, serif; letter-spacing: -.055em; }
+    .masthead p { margin: 0; color: var(--muted); font-size: 16px; }
+    .open-button { align-self: end; padding: 11px 18px; border: 0; border-radius: 10px; background: var(--pine); color: var(--paper); white-space: nowrap; }
+    .section-nav { display: flex; gap: 11px 22px; flex-wrap: wrap; margin-top: 17px; }
+    .section-nav a { color: var(--pine); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+    .board { max-width: 1520px; margin: auto; padding: 0 clamp(20px, 4.2vw, 64px) 70px; }
+    .board h2 { margin: 18px 0 15px; font: 700 29px/1.2 "Lora", Georgia, serif; }
+    .board section + section { margin-top: 36px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 22px 18px; }
+    .tile { position: relative; margin: 0; min-width: 0; }
+    .tile-title { display: block; width: 100%; padding: 0 0 7px; background: none; border: 0; text-align: left; color: var(--muted); font-size: 13px; }
+    .tile-title:hover { text-decoration: underline; text-underline-offset: .2em; }
+    .thumbnail { position: relative; width: 100%; aspect-ratio: 9/20; overflow: hidden; border-radius: 12px; box-shadow: 0 1px 7px #53362122; background: var(--paper); cursor: pointer; }
+    .thumbnail .phone { pointer-events: none; }
+    .phone { position: relative; width: 360px; height: 800px; overflow: hidden; isolation: isolate; background: var(--paper); transform-origin: top left; }
+    .layer { position: absolute; margin: 0; text-align: left; }
+    .layer.text { white-space: pre-wrap; overflow-wrap: break-word; }
+    .layer.photo { background-position: center; background-size: cover; }
+    .layer.icon svg { display: block; width: 100%; height: 100%; }
+    button.layer { display: block; padding: 0; color: inherit; background: none; outline-offset: -3px; border: 0; }
+    button.layer:hover { box-shadow: inset 0 0 0 1px #9b422488; }
+    .layer.vertical-scroll, .layer.horizontal-scroll { scrollbar-width: none; overscroll-behavior: contain; }
+    .layer.vertical-scroll { overflow-y: auto; overflow-x: hidden; }
+    .layer.horizontal-scroll { overflow-x: auto; overflow-y: hidden; }
+    .layer.vertical-scroll::-webkit-scrollbar, .layer.horizontal-scroll::-webkit-scrollbar { display: none; }
+    dialog { max-width: none; max-height: none; width: 100vw; height: 100dvh; border: 0; padding: 0; background: var(--canvas); color: var(--ink); }
+    .player { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+    .player header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px max(14px, calc((100vw - 780px)/2)); background: var(--paper); border-bottom: 1px solid var(--line); }
+    .player header > div { display: flex; gap: 7px; }
+    .player header button { min-width: 42px; padding: 7px 9px; background: transparent; border: 1px solid var(--line); border-radius: 7px; }
+    .player header strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+    .stage { min-height: 0; display: grid; place-items: center; padding: 8px; }
+    .device { overflow: hidden; background: var(--paper); border-radius: 10px; box-shadow: 0 12px 28px #52351e29; }
+    @media(max-width: 600px) { .masthead article { align-items: flex-start; flex-direction: column; } .open-button { align-self: start; } .grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 12px; } .player header { gap: 5px; } }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <article>
+      <div>
+        <h1>Мои рецепты</h1>
+        <p>Кулинарный журнал · полный дизайн Android-приложения</p>
+      </div>
+      <button type="button" class="open-button" id="start">Открыть прототип</button>
+    </article>
+    <nav aria-label="Разделы макета" class="section-nav"></nav>
+  </header>
+  <main class="board"></main>
+  <dialog aria-label="Просмотр экрана" id="preview">
+    <div class="player">
+      <header>
+        <button type="button" id="overview">Все экраны</button>
+        <strong id="current"></strong>
+        <div>
+          <button type="button" id="prev" aria-label="Предыдущий экран">←</button>
+          <button type="button" id="next" aria-label="Следующий экран">→</button>
+        </div>
+      </header>
+      <div class="stage"><div class="device"></div></div>
+    </div>
+  </dialog>
+  <!-- DESIGN -->
+  <script>
+    const { screens, palette, typography, photos, icons, width, height } = DESIGN;
+    const screenById = new Map(screens.map((screen, i) => [screen.id, i]));
+    const player = document.querySelector('dialog');
+    const gap = 8;
+    let selected = 0;
+
+    function make(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    }
+
+    function layer(node, interactive) {
+      const tagged = Boolean(node.to) && interactive;
+      const element = make(tagged ? 'button' : 'div', 'layer ' + node.type);
+      if (tagged) {
+        element.type = 'button';
+        element.setAttribute('aria-label', node.name);
+        element.dataset.destination = node.to;
+        element.addEventListener('click', () => openScreen(node.to));
+      }
+      Object.assign(element.style, {
+        left: node.x + 'px', top: node.y + 'px', width: node.w + 'px',
+        ...(node.h ? { height: node.h + 'px' } : {}),
+        ...(node.radius ? { borderRadius: node.radius + 'px' } : {}),
+        ...(node.border ? { boxShadow: 'inset 0 0 0 1px ' + palette[node.border] } : {}),
+        ...(node.opacity !== undefined ? { opacity: node.opacity } : {}),
+      });
+      if (node.type === 'text') {
+        const [family, weight, size, leading] = typography[node.style];
+        element.textContent = node.value;
+        Object.assign(element.style, {
+          color: palette[node.color || 'ink'], fontSize: size + 'px', lineHeight: leading + 'px',
+          fontFamily: family === 'Lora' ? '"Lora", Georgia, serif' : '"Roboto", Arial, sans-serif',
+          fontWeight: weight === 'Bold' ? 700 : weight === 'Medium' ? 600 : 400,
+          textAlign: node.align || 'left',
+        });
+      } else if (node.type === 'icon') {
+        element.innerHTML = icons[node.icon][node.color][node.filled ? 'filled' : 'line'];
+      } else if (node.type === 'photo') {
+        element.style.backgroundImage = 'url(data:image/jpeg;base64,' + photos[node.asset] + ')';
+      } else {
+        if (node.color) element.style.backgroundColor = palette[node.color];
+        if (node.clip) element.style.overflow = 'hidden';
+        if (node.scroll) { element.classList.add('vertical-scroll'); element.style.overflowY = 'auto'; }
+        if (node.horizontal) { element.classList.add('horizontal-scroll'); element.style.overflowX = 'auto'; }
+        if (node.children) for (const child of node.children) element.append(layer(child, interactive));
+      }
+      return element;
+    }
+
+    function phone(screen, interactive = false) {
+      const wrapper = make('article', 'phone');
+      wrapper.setAttribute('aria-label', screen.title);
+      wrapper.dataset.screen = screen.id;
+      for (const item of screen.nodes) wrapper.append(layer(item, interactive));
+      return wrapper;
+    }
+
+    const board = document.querySelector('.board');
+    const navigation = document.querySelector('.section-nav');
+    const links = new Map();
+    for (const [i, group] of [...new Set(screens.map((screen) => screen.group))].entries()) {
+      const section = make('section');
+      section.id = 'section-' + (i + 1);
+      const header = make('h2', '', group);
+      const grid = make('div', 'grid');
+      const link = make('a', '', group);
+      link.href = '#' + section.id;
+      navigation.append(link);
+      section.append(header, grid);
+      board.append(section);
+      links.set(group, grid);
+    }
+
+    const thumbnails = new ResizeObserver((items) => {
+      for (const { target, contentRect } of items) {
+        target.firstElementChild.style.transform = 'scale(' + contentRect.width / width + ')';
+      }
+    });
+    for (const screen of screens) {
+      const tile = make('article', 'tile');
+      const title = make('button', 'tile-title', screen.title);
+      title.type = 'button';
+      title.addEventListener('click', () => openScreen(screen.id));
+      const thumbnail = make('div', 'thumbnail');
+      thumbnail.addEventListener('click', () => openScreen(screen.id));
+      thumbnail.append(phone(screen));
+      thumbnails.observe(thumbnail);
+      tile.append(title, thumbnail);
+      links.get(screen.group).append(tile);
+    }
+
+    const stage = document.querySelector('.stage');
+    const device = document.querySelector('.device');
+    const current = document.querySelector('#current');
+
+    function resizePlayer() {
+      if (!player.open || !device.firstElementChild) return;
+      const scale = Math.min((stage.clientWidth - gap * 2) / width, (stage.clientHeight - gap * 2) / height, 1.25);
+      device.style.width = (width * scale) + 'px';
+      device.style.height = (height * scale) + 'px';
+      device.firstElementChild.style.transform = 'scale(' + scale + ')';
+    }
+
+    function openScreen(id) {
+      if (!screenById.has(id)) return;
+      selected = screenById.get(id);
+      const screen = screens[selected];
+      device.replaceChildren(phone(screen, true));
+      current.textContent = screen.title;
+      if (!player.open) player.showModal();
+      resizePlayer();
+    }
+
+    function step(by) {
+      const index = (selected + by + screens.length) % screens.length;
+      openScreen(screens[index].id);
+    }
+
+    document.querySelector('#start').addEventListener('click', () => openScreen('catalog'));
+    document.querySelector('#overview').addEventListener('click', () => player.close());
+    document.querySelector('#prev').addEventListener('click', () => step(-1));
+    document.querySelector('#next').addEventListener('click', () => step(1));
+    window.addEventListener('resize', resizePlayer);
+    player.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') step(event.key === 'ArrowRight' ? 1 : -1);
+    });
+
+    const query = new URLSearchParams(location.search);
+    if (query.has('screen')) openScreen(query.get('screen'));
+  </script>
+</body>
+</html>
