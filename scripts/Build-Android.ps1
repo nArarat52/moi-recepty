@@ -14,10 +14,18 @@ Push-Location (Join-Path $projectRoot 'android')
 try {
     & .\gradlew.bat "-Dorg.gradle.java.home=$jdk" assembleDebug --console=plain
     if($LASTEXITCODE -ne 0){throw 'Сборка Android завершилась ошибкой.'}
-    $apk=Join-Path $projectRoot 'releases\MoiRecepty-1.0.0-demo.apk'
-    Copy-Item -LiteralPath 'app\build\outputs\apk\debug\app-debug.apk' -Destination $apk -Force
-    $hash=(Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToLowerInvariant()
-    [System.IO.File]::WriteAllText((Join-Path $projectRoot 'releases\SHA256SUMS.txt'),"$hash  MoiRecepty-1.0.0-demo.apk`n",[System.Text.UTF8Encoding]::new($false))
+    $outputPath='app\build\outputs\apk\debug'
+    $metadata=Get-Content -Raw -LiteralPath (Join-Path $outputPath 'output-metadata.json') | ConvertFrom-Json
+    $entry=@($metadata.elements)
+    if($entry.Count -ne 1){throw 'Ожидался один универсальный APK.'}
+    $releasePath=Join-Path $projectRoot 'releases'
+    $apk=Join-Path $releasePath "MoiRecepty-$($entry[0].versionName)-demo.apk"
+    Copy-Item -LiteralPath (Join-Path $outputPath $entry[0].outputFile) -Destination $apk -Force
+    $checksums=Get-ChildItem -LiteralPath $releasePath -Filter 'MoiRecepty-*-demo.apk' -File | Sort-Object Name | ForEach-Object {
+        $hash=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        "$hash  $($_.Name)"
+    }
+    [System.IO.File]::WriteAllLines((Join-Path $releasePath 'SHA256SUMS.txt'),[string[]]$checksums,[System.Text.UTF8Encoding]::new($false))
     Get-FileHash -LiteralPath $apk -Algorithm SHA256 | Format-List
     if($Install){
         & (Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe') install -r $apk

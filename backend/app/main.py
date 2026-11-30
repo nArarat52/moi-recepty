@@ -5,6 +5,7 @@ import os
 import secrets
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from typing import Annotated
 from uuid import UUID, uuid4
 
 import psycopg
@@ -16,7 +17,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from PIL import Image, UnidentifiedImageError
 from psycopg.types.json import Jsonb
+from pydantic import StringConstraints
 from .db import get_db, initialize
+from .photos import read_photo, store_photo
 from .schemas import *
 
 hasher=PasswordHasher(time_cost=3,memory_cost=65536,parallelism=4,hash_len=32,salt_len=16,type=Type.ID)
@@ -91,10 +94,11 @@ def operation(db,uid,key,scope,body,action):
 
 @asynccontextmanager
 async def lifespan(app):
-    initialize()
+    if os.getenv('DATABASE_AUTO_INIT','true').lower()=='true':
+        initialize()
     yield
 
-app=FastAPI(title='Мои рецепты',version='1.0.0',lifespan=lifespan)
+app=FastAPI(title='Мои рецепты',version='1.1.1',lifespan=lifespan)
 
 @app.exception_handler(Problem)
 async def problem_handler(request,exc):
@@ -106,6 +110,8 @@ async def validation_handler(request,exc):
         kind=e['type'];ctx=e.get('ctx',{})
         if kind=='missing': return 'Заполните поле'
         if kind in ['string_too_short','too_short']: return 'Минимальное количество: '+str(ctx.get('min_length',1))
+        if kind=='string_too_long' and e['loc'] in (('query','q'), ('query','ingredient')):
+            return 'Не более 100 символов'
         if kind in ['string_too_long','too_long']: return 'Максимальное количество: '+str(ctx.get('max_length',''))
         if kind in ['int_type','int_parsing']: return 'Введите целое число'
         if kind in ['float_type','float_parsing','finite_number']: return 'Введите корректное число'
@@ -167,47 +173,67 @@ def me(u=Depends(auth)): return profile(u)
 def subscription(action:str,u=Depends(auth),db=Depends(get_db)):
     if os.getenv('DEMO_MODE','true').lower()!='true': fail(403,'demo_disabled','Демонстрационные действия отключены')
     if action not in ['activate','expire']: fail(404,'not_found','Действие не найдено')
-    db.execute('SELECT id FROM users WHERE id=%s FOR UPDATE',(u['id'],))
-    expr="greatest(coalesce(subscription_until,now()),now()) + interval '30 days'" if action=='activate' else 'now()'
-    updated=row(db,f'UPDATE users SET subscription_until={expr} WHERE id=%s RETURNING *,subscription_until>now() AS subscription_active',(u['id'],))
+    updated=row(db,'''SELECT u.id,u.login,u.name,s.until AS subscription_until,
+      coalesce(s.until>now(),false) AS subscription_active
+      FROM change_demo_subscription(%s,%s) AS s(until) CROSS JOIN users u WHERE u.id=%s''',
+      (u['id'],action=='activate',u['id']))
     return profile(updated)
 
 RECIPE_SELECT='''SELECT r.*,u.name AS author_name,
  (SELECT round(avg(value)::numeric,1)::float8 FROM ratings WHERE recipe_id=r.id) AS rating,
  (SELECT count(*) FROM ratings WHERE recipe_id=r.id) AS rating_count,
  EXISTS(SELECT 1 FROM favorites WHERE recipe_id=r.id AND user_id=%s) AS favorite,
- (SELECT value FROM ratings WHERE recipe_id=r.id AND user_id=%s) AS my_rating
- FROM recipes r JOIN users u ON u.id=r.author_id'''
+ (SELECT value FROM ratings WHERE recipe_id=r.id AND user_id=%s) AS my_rating'''
+RECIPE_FROM=' FROM recipes r JOIN users u ON u.id=r.author_id'
+
+RECIPE_DETAILS=''',
+ (SELECT jsonb_agg(jsonb_build_object('name',name,'amount',amount,'unit',unit) ORDER BY position)
+  FROM recipe_ingredients WHERE recipe_id=r.id) AS ingredients,
+ (SELECT jsonb_agg(instruction ORDER BY position) FROM recipe_steps WHERE recipe_id=r.id) AS steps'''
+
+SearchText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
 
 @app.get('/recipes')
-def list_recipes(q:str='',category:str|None=None,max_minutes:int|None=None,page:int=Query(1,ge=1),favorites:bool=False,mine:bool=False,u=Depends(current_user),db=Depends(get_db)):
+def list_recipes(q:SearchText='',ingredient:SearchText='',category:str|None=None,max_minutes:int|None=None,page:int=Query(1,ge=1),favorites:bool=False,mine:bool=False,u=Depends(current_user),db=Depends(get_db)):
     uid=u['id'] if u else 0
     if (favorites or mine) and not u: fail(401,'unauthorized','Войдите в аккаунт')
     if category and category not in CATEGORIES: fail(422,'validation_error','Неизвестная категория')
     if max_minutes not in [None,15,30,60]: fail(422,'validation_error','Выберите время 15, 30, 60 или любое')
     # position() treats % and _ as literal user text; all values remain parameterized.
     where=' WHERE position(lower(%s) in lower(r.title))>0'
-    args=[q.strip()]
+    args=[q]
+    if ingredient:
+        where+=' AND EXISTS (SELECT 1 FROM recipe_ingredients i WHERE i.recipe_id=r.id AND position(lower(%s) in lower(i.name))>0)'
+        args.append(ingredient)
     for clause,value in [('r.category=%s',category),('r.minutes<=%s',max_minutes)]:
         if value is not None: where+=' AND '+clause;args.append(value)
     if mine: where+=' AND r.author_id=%s';args.append(uid)
     if favorites: where+=' AND EXISTS(SELECT 1 FROM favorites f WHERE f.recipe_id=r.id AND f.user_id=%s)';args.append(uid)
     total=row(db,'SELECT count(*) AS n FROM recipes r'+where,args)['n']
-    items=db.execute(RECIPE_SELECT+where+' ORDER BY r.created_at DESC,r.id DESC LIMIT 20 OFFSET %s',[uid,uid]+args+[(page-1)*20]).fetchall()
+    items=db.execute(RECIPE_SELECT+RECIPE_FROM+where+' ORDER BY r.created_at DESC,r.id DESC LIMIT 20 OFFSET %s',[uid,uid]+args+[(page-1)*20]).fetchall()
     for item in items:
-        item.pop('ingredients');item.pop('steps');item.pop('description')
+        item.pop('description')
     return {'items':items,'total':total,'page':page,'has_more':page*20<total}
 
 @app.get('/recipes/{rid}')
 def recipe(rid:int,u=Depends(current_user),db=Depends(get_db)):
     uid=u['id'] if u else 0
-    return need(row(db,RECIPE_SELECT+' WHERE r.id=%s',(uid,uid,rid)))
+    return need(row(db,RECIPE_SELECT+RECIPE_DETAILS+RECIPE_FROM+' WHERE r.id=%s',(uid,uid,rid)))
+
+def insert_recipe_details(db,rid,data):
+    with db.cursor() as cursor:
+        cursor.executemany('INSERT INTO recipe_ingredients(recipe_id,position,name,amount,unit) VALUES(%s,%s,%s,%s,%s)',
+          [(rid,position,item.name,item.amount,item.unit) for position,item in enumerate(data.ingredients,1)])
+        cursor.executemany('INSERT INTO recipe_steps(recipe_id,position,instruction) VALUES(%s,%s,%s)',
+          [(rid,position,step) for position,step in enumerate(data.steps,1)])
 
 def insert_recipe(db,uid,data):
     check_image(db,data.image_id,uid)
-    return row(db,'''INSERT INTO recipes(author_id,title,description,category,minutes,servings,ingredients,steps,image_id)
-      VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id''',
-      (uid,data.title,data.description,data.category,data.minutes,data.servings,Jsonb([v.model_dump() for v in data.ingredients]),Jsonb(data.steps),data.image_id))
+    recipe=row(db,'''INSERT INTO recipes(author_id,title,description,category,minutes,servings,image_id)
+      VALUES(%s,%s,%s,%s,%s,%s,%s) RETURNING id''',
+      (uid,data.title,data.description,data.category,data.minutes,data.servings,data.image_id))
+    insert_recipe_details(db,recipe['id'],data)
+    return recipe
 
 @app.post('/recipes',status_code=201)
 def create_recipe(data:RecipeInput,idempotency_key:str|None=Header(default=None),u=Depends(auth),db=Depends(get_db)):
@@ -218,8 +244,11 @@ def update_recipe(rid:int,data:RecipeInput,u=Depends(auth),db=Depends(get_db)):
     r=need(row(db,'SELECT * FROM recipes WHERE id=%s FOR UPDATE',(rid,)))
     if r['author_id']!=u['id']: fail(403,'forbidden','Изменять рецепт может только его автор')
     check_image(db,data.image_id,u['id'])
-    db.execute('''UPDATE recipes SET title=%s,description=%s,category=%s,minutes=%s,servings=%s,ingredients=%s,steps=%s,image_id=%s,updated_at=now() WHERE id=%s''',
-      (data.title,data.description,data.category,data.minutes,data.servings,Jsonb([v.model_dump() for v in data.ingredients]),Jsonb(data.steps),data.image_id,rid))
+    db.execute('''UPDATE recipes SET title=%s,description=%s,category=%s,minutes=%s,servings=%s,image_id=%s,updated_at=now() WHERE id=%s''',
+      (data.title,data.description,data.category,data.minutes,data.servings,data.image_id,rid))
+    db.execute('DELETE FROM recipe_ingredients WHERE recipe_id=%s',(rid,))
+    db.execute('DELETE FROM recipe_steps WHERE recipe_id=%s',(rid,))
+    insert_recipe_details(db,rid,data)
     return {'id':rid}
 
 @app.put('/recipes/{rid}/favorite')
@@ -392,7 +421,8 @@ def upload(file:UploadFile=File(),group_id:int|None=None,u=Depends(auth),db=Depe
             im.verify()
     except (UnidentifiedImageError,OSError,Image.DecompressionBombError): fail(422,'image_format','Файл не является корректным JPEG или PNG')
     iid=uuid4()
-    db.execute('INSERT INTO images(id,owner_id,group_id,mime,data) VALUES(%s,%s,%s,%s,%s)',(iid,u['id'],group_id,mime,raw))
+    checksum=store_photo(iid,raw)
+    db.execute('INSERT INTO images(id,owner_id,group_id,mime,sha256) VALUES(%s,%s,%s,%s,%s)',(iid,u['id'],group_id,mime,checksum))
     return {'id':iid}
 
 @app.get('/images/{iid}')
@@ -403,4 +433,8 @@ def image(iid:UUID,u=Depends(current_user),db=Depends(get_db)):
         private_group(db,im['group_id'],u['id'])
     elif not row(db,'SELECT id FROM recipes WHERE image_id=%s',(iid,)) and not (u and im['owner_id']==u['id']):
         fail(404,'not_found','Фото не найдено')
-    return Response(bytes(im['data']),media_type=im['mime'],headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
+    try:
+        content = read_photo(iid, im['sha256'])
+    except (OSError, RuntimeError):
+        fail(500, 'image_unavailable', 'Не удалось загрузить фото')
+    return Response(content,media_type=im['mime'],headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})

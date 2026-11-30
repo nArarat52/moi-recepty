@@ -13,17 +13,21 @@ from app.seed import seed
 def key(): return {'Idempotency-Key':str(uuid4())}
 
 @pytest.fixture(scope='session',autouse=True)
-def isolated_database():
+def isolated_database(tmp_path_factory):
     base=dbmod.DATABASE_URL
     schema='acceptance_'+uuid4().hex
     from psycopg import sql
     with psycopg.connect(base,autocommit=True) as db: db.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))
-    dbmod.DATABASE_URL=base+('?options=-csearch_path%3D'+schema)
-    with TestClient(app) as c:
-        seed(True)
-        yield c
-    dbmod.DATABASE_URL=base
-    with psycopg.connect(base,autocommit=True) as db: db.execute(sql.SQL('DROP SCHEMA {} CASCADE').format(sql.Identifier(schema)))
+    try:
+        dbmod.DATABASE_URL=base+('?options=-csearch_path%3D'+schema)
+        with pytest.MonkeyPatch.context() as environment:
+            environment.setenv("PHOTO_DIR", str(tmp_path_factory.mktemp("photos")))
+            with TestClient(app) as c:
+                seed(True)
+                yield c
+    finally:
+        dbmod.DATABASE_URL=base
+        with psycopg.connect(base,autocommit=True) as db: db.execute(sql.SQL('DROP SCHEMA {} CASCADE').format(sql.Identifier(schema)))
 
 @pytest.fixture
 def c(isolated_database): return isolated_database
@@ -79,6 +83,23 @@ def test_recipe_create_retry_edit_and_access(c,a,m):
     assert c.put(f'/recipes/{rid}',headers=m,json=data).status_code==403
     assert c.put(f'/recipes/{rid}',headers=a,json=data).status_code==200
     assert c.get(f'/recipes/{rid}').json()['ingredients'][0]['amount']==1.5
+
+def test_recipe_details_keep_order_after_full_replacement(c,a):
+    data=recipe_data()
+    data['ingredients'].append(dict(name='Мука',amount=2,unit='кг'))
+    data['steps'].append('Добавьте муку.')
+    rid=c.post('/recipes',headers=a|key(),json=data).json()['id']
+    url=f'/recipes/{rid}'
+    assert [item['name'] for item in c.get(url).json()['ingredients']]==['Вода','Мука']
+    assert c.get(url).json()['steps']==data['steps']
+    data['ingredients'].reverse()
+    data['steps']=['Новая инструкция.']
+    assert c.put(url,headers=a,json=data).status_code==200
+    updated=c.get(url).json()
+    assert [item['name'] for item in updated['ingredients']]==['Мука','Вода']
+    assert updated['steps']==data['steps']
+    with dbmod.connect() as db:
+        assert db.execute('SELECT position FROM recipe_steps WHERE recipe_id=%s',(rid,)).fetchall()==[{'position':1}]
 
 def test_validation_and_atomicity(c,a):
     before=c.get('/recipes').json()['total']
@@ -216,3 +237,114 @@ def test_failure_after_insert_rolls_back_everything(c,a,monkeypatch):
     monkeypatch.setattr(main,'operation',original)
     assert c.post('/recipes',headers=h,json=recipe_data()).status_code==201
     assert c.get('/recipes').json()['total']==before+1
+
+
+@pytest.mark.parametrize("field", ["q", "ingredient"])
+@pytest.mark.parametrize("letter", ["x", "я", "🍲"])
+@pytest.mark.parametrize("size", [99, 100, 101])
+def test_search_length_in_unicode(c, field, letter, size):
+    response = c.get("/recipes", params={field: "  " + letter * size + "  "})
+    if size <= 100:
+        assert response.status_code == 200 and response.json()["total"] == 0
+    else:
+        assert response.status_code == 422
+        assert response.json() == {
+            "code": "validation_error", "message": "Проверьте заполнение полей",
+            "fields": {f"query.{field}": "Не более 100 символов"},
+        }
+
+
+def test_ingredient_filter_intersection_and_pages(c, a):
+    def create(title, ingredient, minutes=25, category="Супы"):
+        data = recipe_data()
+        data.update(title=title, category=category, minutes=minutes)
+        data["ingredients"].append({"name": ingredient, "amount": 1, "unit": "г"})
+        response = c.post("/recipes", headers=a | key(), json=data)
+        assert response.status_code == 201
+        return response.json()["id"]
+
+    def found(**params):
+        response = c.get("/recipes", params=params)
+        assert response.status_code == 200
+        result = response.json()
+        return result, [item["id"] for item in result["items"]]
+
+    match = create("Ф08 Проверочный суп", "Чечевица")
+    fast = create("Ф08 Быстрый суп", "Горох", 15)
+    salad = create("Ф08 Салат", "Томат", 30, "Салаты")
+    gid, _ = group_ids(c, a)
+    did = c.get(f"/groups/{gid}", headers=a).json()["dishes"][0]["id"]
+    private = recipe_data()
+    private.update(title="Ф08 Приватный суп", note="Проверка приватности")
+    private["ingredients"][0]["name"] = "Чечевица"
+    assert c.post(f"/dishes/{did}/attempts", headers=a | key(), json=private).status_code == 201
+    assert found(q="Ф08")[1] == [salad, fast, match]
+    assert found(q=" ф08 ", ingredient=" ЧЕЧЕВ ")[1] == [match]
+    assert found(q="Ф08", ingredient="ЧЕЧЕВ", category="Супы", max_minutes=30)[1] == [match]
+    assert found(q="Ф08", ingredient="ЧЕЧЕВ", category="Супы", max_minutes=15)[1] == []
+    assert found(q="Ф08", ingredient="ЧЕЧЕВ", category="Салаты")[1] == []
+    assert found(q="Ф08", ingredient="   ", category="Супы", max_minutes=15)[1] == [fast]
+    assert found(q="Ф08", ingredient="%")[1] == []
+    ids = [create(f"Ф08 Страница {i}", "Гречка") for i in range(22)]
+    first, a_ids = found(q="Ф08 Страница", ingredient="ГРЕЧ", page=1)
+    second, b_ids = found(q="Ф08 Страница", ingredient="ГРЕЧ", page=2)
+    assert first["total"] == second["total"] == 22
+    assert first["has_more"] and not second["has_more"]
+    assert len(a_ids) == 20 and len(b_ids) == 2 and a_ids + b_ids == ids[::-1]
+
+
+def test_legacy_photo_migration_and_backup(c, a, i, tmp_path, monkeypatch):
+    from app.photo_backup import export_photos, import_photos, verify_photos
+    from app.photos import digest, photo_path
+    from uuid import UUID
+    public = io.BytesIO()
+    private = io.BytesIO()
+    Image.new("RGB", (10, 10), "green").save(public, format="PNG")
+    Image.new("RGB", (10, 10), "blue").save(private, format="PNG")
+    gid, _ = group_ids(c, a)
+    did = c.get(f"/groups/{gid}", headers=a).json()["dishes"][0]["id"]
+    images = []
+    for data, url in [(public, "/images"), (private, f"/images?group_id={gid}")]:
+        r = c.post(url, headers=a, files={"file": ("test.png", data.getvalue(), "image/png")})
+        assert r.status_code == 201
+        images.append(UUID(r.json()["id"]))
+    data = recipe_data() | {"image_id": str(images[0])}
+    recipe = c.post("/recipes", headers=a | key(), json=data).json()["id"]
+    data = recipe_data() | {"image_id": str(images[1]), "note": "Старое фото"}
+    attempt = c.post(f"/dishes/{did}/attempts", headers=a | key(), json=data).json()["id"]
+
+    with dbmod.connect() as db:
+        db.execute("ALTER TABLE images ADD COLUMN data BYTEA")
+        for item in db.execute("SELECT id FROM images").fetchall():
+            path = photo_path(item["id"])
+            db.execute("UPDATE images SET data=%s WHERE id=%s", (path.read_bytes(), item["id"]))
+            path.unlink()
+        db.execute("ALTER TABLE images DROP COLUMN sha256")
+        db.execute("ALTER TABLE images ALTER COLUMN data SET NOT NULL")
+
+    def verify():
+        assert c.get(f"/recipes/{recipe}").json()["image_id"] == str(images[0])
+        assert c.get(f"/attempts/{attempt}", headers=a).json()["image_id"] == str(images[1])
+        assert c.get(f"/images/{images[0]}").content == public.getvalue()
+        assert c.get(f"/images/{images[1]}", headers=a).content == private.getvalue()
+        assert c.get(f"/images/{images[1]}").status_code == 401
+        assert c.get(f"/images/{images[1]}", headers=i).status_code == 404
+        return [digest(photo_path(image_id).read_bytes()) for image_id in images]
+
+    dbmod.initialize()
+    migrated = verify()
+    dbmod.initialize()
+    assert verify() == migrated == [digest(public.getvalue()), digest(private.getvalue())]
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    export_photos(bundle)
+    monkeypatch.setenv("PHOTO_DIR", str(tmp_path / "restored"))
+    import_photos(bundle)
+    photo_path(images[0]).write_bytes(b"damaged file")
+    assert c.get(f"/images/{images[0]}").status_code == 500
+    import_photos(bundle)
+    assert verify_photos() >= 2
+    assert verify() == migrated
+    print({"photo_ids": [str(image_id) for image_id in images], "sha256_before": migrated,
+           "sha256_after_migration": migrated, "sha256_after_import": migrated})
+
