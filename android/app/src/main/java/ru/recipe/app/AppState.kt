@@ -26,6 +26,7 @@ class AppState(app: Application): AndroidViewModel(app) {
     var error by mutableStateOf<ApiFailure?>(null)
     var notice by mutableStateOf<String?>(null)
     var query by mutableStateOf("")
+    var ingredient by mutableStateOf("")
     var category by mutableStateOf("")
     var maxMinutes by mutableStateOf(0)
     var page by mutableIntStateOf(1)
@@ -95,14 +96,15 @@ class AppState(app: Application): AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 if(target.kind in listOf("catalog","favorites","mine")) {
-                    if(!append) page=1
+                    val requestedPage = if (append) page + 1 else 1
                     val enc=URLEncoder.encode(if(target.kind=="catalog")query.trim() else "","UTF-8")
-                    val path="/recipes?q=$enc&page=$page"+
+                    val path="/recipes?q=$enc&page=$requestedPage"+
+                        (if(target.kind=="catalog"&&ingredient.isNotEmpty()) "&ingredient="+URLEncoder.encode(ingredient,"UTF-8") else "")+
                         (if(target.kind=="catalog"&&category.isNotEmpty()) "&category="+URLEncoder.encode(category,"UTF-8") else "")+
                         (if(target.kind=="catalog"&&maxMinutes>0) "&max_minutes=$maxMinutes" else "")+
                         (if(target.kind=="favorites") "&favorites=true" else if(target.kind=="mine") "&mine=true" else "")
                     val obj=JSONObject(api.call(path))
-                    if(g==generation) { data=obj;entries=if(append) entries+obj.objects("items") else obj.objects("items");hasMore=obj.optBoolean("has_more");total=obj.optInt("total") }
+                    if(g==generation) { data=obj;entries=if(append) entries+obj.objects("items") else obj.objects("items");page=requestedPage;hasMore=obj.optBoolean("has_more");total=obj.optInt("total") }
                 } else {
                     val path=when(target.kind) {
                         "recipe","reviews"->"/recipes/"+target.id
@@ -135,7 +137,7 @@ class AppState(app: Application): AndroidViewModel(app) {
         draft=RecipeDraft(recipe,dishId,groupId,parentId)
         go(Route("form"))
     }
-    fun resetFilters() { query="";category="";maxMinutes=0;refresh() }
+    fun resetFilters() { query="";ingredient="";category="";maxMinutes=0;refresh() }
 }
 
 class IngredientDraft(name: String="",amount: String="",unit: String="г") {

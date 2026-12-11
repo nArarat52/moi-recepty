@@ -2,6 +2,8 @@ package ru.recipe.app
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +57,7 @@ class AcceptanceUiTest {
         compose.waitUntil(10000) { compose.onAllNodesWithText("Овощной салат").fetchSemanticsNodes().isEmpty() }
         click("Чечевичный суп")
         waitText("Ингредиенты")
+        scroll("Чечевица — 200 г")
         compose.onNodeWithText("Чечевица — 200 г").assertIsDisplayed()
         compose.onNodeWithText("Приготовление").assertExists()
     }
@@ -100,6 +103,10 @@ class AcceptanceUiTest {
         click("+ Опубликовать рецепт")
         waitText("Название")
         compose.onNodeWithText("Название").performTextInput("Новый суп")
+        compose.runOnIdle {
+            ViewCompat.getWindowInsetsController(compose.activity.window.decorView)
+                ?.hide(WindowInsetsCompat.Type.ime())
+        }
         scroll("Опубликовать")
         click("Опубликовать")
         waitText("Проверьте поля формы:",true)
@@ -116,10 +123,18 @@ class AcceptanceUiTest {
         waitText("Тестовая лаборатория")
         click("Тестовая лаборатория")
         waitText("Доступен только просмотр")
+        scroll("+ Новая разработка блюда")
         compose.onNodeWithText("+ Новая разработка блюда").assertIsNotEnabled()
+        scroll("Идеальный чизкейк")
         click("Идеальный чизкейк")
-        waitText("+ Новая попытка")
-        compose.onNodeWithText("+ Новая попытка").assertIsNotEnabled()
+        waitText("История блюда")
+        val history = compose.onNodeWithTag("dish-history")
+        compose.waitUntil(20000) { compose.onAllNodesWithTag("dish-history").fetchSemanticsNodes().isNotEmpty() }
+        history.performScrollToNode(hasText("+ Новая попытка"))
+        compose.onNodeWithText("+ Новая попытка").assertIsDisplayed().assertIsNotEnabled()
+            .performTouchInput { click() }
+        history.assertExists()
+        compose.onNodeWithText("Название").assertDoesNotExist()
     }
     @Test fun review_create_edit_delete() {
         login("olga")
@@ -137,3 +152,4 @@ class AcceptanceUiTest {
         waitText("Ваш отзыв")
     }
 }
+

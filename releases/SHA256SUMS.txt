@@ -1,1 +1,3 @@
 ec12ee33e5b203d7c13df94ac21d66e02e5d288008d54b7e8c85bdf692640cb5  MoiRecepty-1.0.0-demo.apk
+9b97dc51568036b3cff12d9a9a9e8e4480851d15c2d68dfa2dce1fe79332c9c0  MoiRecepty-1.1.0-demo.apk
+5ab12f22b423e622900bbbce194fcb71539ab2db2b37de6ffd01cba6cf0ebcdf  MoiRecepty-1.1.1-demo.apk
