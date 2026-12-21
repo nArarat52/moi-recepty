@@ -8,8 +8,10 @@ SDK 36, JDK 17+; проверка выполнена с JDK 21. Gradle Wrapper 9
 Из корня проекта:
 
     docker compose up -d --build
-    docker compose exec -T api python -m app.seed
+    Get-Content .tmp/demo-account-password.txt | docker compose exec -T api python -m app.seed --password-stdin
 
+При первом запуске `START.cmd` создаёт пароль демонстрационных аккаунтов в `.tmp/demo-account-password.txt`.
+Используйте эту команду для первого запуска и ручную команду инициализации для повторной подготовки.
 Повторная подготовка демонстрационных данных не создаёт дубликаты.
 Постоянный том moi-recepty_recipe_db сохраняется после остановки.
 Остановка без удаления данных:
@@ -32,6 +34,12 @@ DEMO_MODE=true включает активацию и завершение уч�
     docker compose logs --tail 100 api
 
 Сервер не выводит токены и пароли в сообщения об ошибках, журнал HTTP-доступа отключён.
+
+### Смена пароля демо-аккаунтов
+
+Для старой базы с другим паролем выполните `START.cmd --update-demo-password` и введите действующий пароль.
+Скрипт заменит пароль только при успешной проверке четырёх демонстрационных учётных записей.
+Старые сеансы этих записей завершатся. Локальный пароль берётся из `.tmp/demo-account-password.txt`.
 
 ### Схема и роли PostgreSQL
 
@@ -85,9 +93,10 @@ UI-тесты используют демонстрационные аккаун
 они очищают локальную сессию приложения, меняют избранное и создают/удаляют тестовый отзыв.
 Перед прогоном сервер должен содержать исходный набор демонстрационных данных.
 
+    $demoPassword = (Get-Content .tmp/demo-account-password.txt -Raw).Trim()
     cd android
     adb reverse tcp:8000 tcp:8000
-    .\gradlew.bat connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.base_url=http://127.0.0.1:8000 lintDebug
+    .\gradlew.bat connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.demo_password=$demoPassword" "-Pandroid.testInstrumentationRunnerArguments.base_url=http://127.0.0.1:8000" lintDebug
 
 Прямой ADB-туннель используется и для эмулятора: на проверенном компьютере
 его NAT-адрес 10.0.2.2 периодически обрывал соединения. Параметр base_url
