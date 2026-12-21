@@ -13,10 +13,10 @@
 
 ## Отчёты и сборка
 
-- Штатный набор API — 36 тестов. [журнал pytest](<api-pytest.txt>) · [JUnit](<api-junit.xml>)
+- Штатный набор API — 36 тестов. журнал pytest · [JUnit](<api-junit.xml>)
 - Интеграционный повтор ПМИ через API — 28 успешных проверок. [наблюдения API](<pmi-api-cases.json>)
-- Android API 35 — подтверждения по 11 тестам из нескольких запусков. [сводка по методам](<android-cases-api35.json>) · [полный запуск](<android-search-confirmation.log>) · [прицельный повтор](<android-targeted-final.log>)
-- Android API 29 — каталог, карточка, вход и группа. [подтверждающий повтор](<android-api29-confirmation.log>)
+- Android API 35 — подтверждения по 11 тестам из нескольких запусков. [сводка по методам](<android-cases-api35.json>) · полный запуск · прицельный повтор
+- Android API 29 — каталог, карточка, вход и группа. подтверждающий повтор
 - [APK 1.1.1](<../../releases/MoiRecepty-1.1.1-demo.apk>) · [SHA-256](<../../releases/SHA256SUMS.txt>)
 
 ## Замеры К09
@@ -64,7 +64,7 @@
 
 **Получено.** Гостю доступны карточка и отзывы. Всего 200, порции 20 и 20, общих записей 0. При одинаковой дате ID 2 перед ID 1. Закрытые операции HTTP 401. Android открывает каталог и карточку без входа.
 
-[android-api35-final.log](<android-api35-final.log>) · [K05-reviews.png](<K05-reviews.png>) · [наблюдения API](<pmi-api-cases.json>)
+android-api35-final.log · [K05-reviews.png](<K05-reviews.png>) · [наблюдения API](<pmi-api-cases.json>)
 
 ### Ф04 Публикация и редактирование рецепта
 
@@ -88,7 +88,7 @@
 
 **Получено.** 83 граничных вариантов и ограничения API соблюдены. В pytest оба параметра со строками из 99, 100 и 101 символа проверены для латиницы, кириллицы и эмодзи. 99 и 100 дают HTTP 200, 101 даёт HTTP 422 с именем поля и сообщением «Не более 100 символов». Android подтвердил границы на кириллице в обоих полях.
 
-[api-pytest.txt](<api-pytest.txt>) · [android-api35-final.log](<android-api35-final.log>) · [android-search-confirmation.log](<android-search-confirmation.log>) · [android-search-followup.log](<android-search-followup.log>) · [android-targeted-final.log](<android-targeted-final.log>) · [F05-name.png](<F05-name.png>) · [F05-ingredient.png](<F05-ingredient.png>) · [наблюдения API](<pmi-api-cases.json>)
+api-pytest.txt · android-api35-final.log · android-search-confirmation.log · android-search-followup.log · android-targeted-final.log · [F05-name.png](<F05-name.png>) · [F05-ingredient.png](<F05-ingredient.png>) · [наблюдения API](<pmi-api-cases.json>)
 
 ### Ф06 Проверка фотографий
 
@@ -112,7 +112,7 @@
 
 **Получено.** Проверены регистр, пробелы, категория, пределы 15/30/60/любой, пустая выдача и сброс. Все результаты API совпали с контрольным набором. Фильтры и значения 15/30/60 проверены на контрольной выборке API. В Android подтверждены поиск, комбинированная выдача, пустое состояние и сброс.
 
-[android-api35-final.log](<android-api35-final.log>) · [F08-empty.png](<F08-empty.png>) · [F08-reset.png](<F08-reset.png>) · [наблюдения API](<pmi-api-cases.json>)
+android-api35-final.log · [F08-empty.png](<F08-empty.png>) · [F08-reset.png](<F08-reset.png>) · [наблюдения API](<pmi-api-cases.json>)
 
 ### Ф08 Поиск по ингредиенту и сочетание условий
 
@@ -124,7 +124,7 @@
 
 **Получено.** В выдаче один рецепт с чечевицей. API подтвердил регистронезависимое совпадение, очистку условия, отсечение приватных результатов и 22 совпадения на двух страницах (20 + 2). Android подтвердил сочетание с названием, категорией и временем, отсутствие совпадений, очистку поля и общий сброс.
 
-[api-pytest.txt](<api-pytest.txt>) · [android-api35-final.log](<android-api35-final.log>) · [android-search-confirmation.log](<android-search-confirmation.log>) · [android-search-followup.log](<android-search-followup.log>) · [android-targeted-final.log](<android-targeted-final.log>) · [F08-match.png](<F08-match.png>) · [F08-empty.png](<F08-empty.png>) · [F08-reset.png](<F08-reset.png>) · [наблюдения API](<pmi-api-cases.json>)
+api-pytest.txt · android-api35-final.log · android-search-confirmation.log · android-search-followup.log · android-targeted-final.log · [F08-match.png](<F08-match.png>) · [F08-empty.png](<F08-empty.png>) · [F08-reset.png](<F08-reset.png>) · [наблюдения API](<pmi-api-cases.json>)
 
 ### Ф09 Серверное избранное
 
@@ -136,7 +136,7 @@
 
 **Получено.** Два добавления дали одну серверную связь; она видна второй сессии Б и отсутствует у В. После удаления рецепт доступен. Один Android-клиент прошёл добавление, открытие и удаление. Изоляция нескольких сессий подтверждена API. Отдельные Android-клиенты под Б и В не запускались.
 
-[android-api35-final.log](<android-api35-final.log>) · [наблюдения API](<pmi-api-cases.json>)
+android-api35-final.log · [наблюдения API](<pmi-api-cases.json>)
 
 ### Ф10 Рейтинг и отсутствие оценок
 
@@ -172,7 +172,7 @@
 
 **Получено.** Сортировка при равной дате, редактирование и удаление своего отзыва подтверждены. Дубликат 409, чужая правка 403. Реакций после удаления 0, оценка 4. В Android выполнено создание и удаление отзыва. Сортировка, правка, запреты и сверка связанных строк проверены в API и БД.
 
-[android-api35-final.log](<android-api35-final.log>) · [наблюдения API](<pmi-api-cases.json>)
+android-api35-final.log · [наблюдения API](<pmi-api-cases.json>)
 
 ### Ф13 Реакции и счётчики
 
@@ -244,7 +244,7 @@
 
 **Получено.** Попытка 2 связана с 1, у неё автор Б и изменённый снимок. Попытка 1 совпадает с исходной. Ссылка из другой разработки даёт HTTP 422. В Android форма копируется, отказ от отмены сохраняет ввод, подтверждение закрывает форму. Сохранение и неизменяемость подтверждены API и БД.
 
-[android-api35-final.log](<android-api35-final.log>) · [наблюдения API](<pmi-api-cases.json>)
+android-api35-final.log · [наблюдения API](<pmi-api-cases.json>)
 
 ### Ф19 Параллельное сохранение попыток
 
@@ -292,7 +292,7 @@
 
 **Получено.** Обе группы перешли в чтение; запись от владельца и участника 403. Приглашение и публичное избранное доступны. После продления обе записи прошли. Android прокрутил именно историю, кнопка «Новая попытка» отображалась, была неактивна и не открыла форму при физическом нажатии теста. Сохранение уже открытой формы Android при переходе через точную границу подписки отдельно не повторено.
 
-[android-api35-final.log](<android-api35-final.log>) · [F22-disabled.png](<F22-disabled.png>) · [F22-manual-verification.json](<F22-manual-verification.json>) · [android-targeted-final.log](<android-targeted-final.log>) · [наблюдения API](<pmi-api-cases.json>)
+android-api35-final.log · [F22-disabled.png](<F22-disabled.png>) · F22-manual-verification.json · android-targeted-final.log · [наблюдения API](<pmi-api-cases.json>)
 
 ### К01 Проверка кода и сборочных настроек
 
@@ -304,7 +304,7 @@
 
 **Получено.** APK и APK тестов собраны. Android Lint: 0 errors, 13 warnings, 1 hint. minSdk 29. SHA-256 APK опубликован.
 
-[android-build.log](<android-build.log>) · [android-lint.txt](<android-lint.txt>)
+android-build.log · android-lint.txt
 
 ### К02 Правила расчёта и проверки полей
 
@@ -316,7 +316,7 @@
 
 **Получено.** Выполнено 83 модульных вариантов моделей валидации. Расчёт рейтинга и переходы подписки проверены через API и БД в Ф10 и Ф21. Проверены расчёт рейтинга и граница подписки. Штатный Android-тест проверил сообщение валидации формы и сохранение ввода. Проверены обе поисковые границы на клиенте.
 
-[android-api35-final.log](<android-api35-final.log>) · [api-pytest.txt](<api-pytest.txt>) · [наблюдения API](<pmi-api-cases.json>)
+android-api35-final.log · api-pytest.txt · [наблюдения API](<pmi-api-cases.json>)
 
 ### К03 Контракт между Android-клиентом и API
 
@@ -328,7 +328,7 @@
 
 **Получено.** OpenAPI содержит основные маршруты. Кириллица и временная зона сохранились, ошибка содержит code/message/fields. Смена формата времени на Android проверяется отдельно. Android открыл карточку из API и отработал ошибку формы. Один момент прошёл проверку пользовательского форматирования в UTC и Europe/Moscow.
 
-[android-api35-final.log](<android-api35-final.log>) · [K06-time.txt](<K06-time.txt>) · [наблюдения API](<pmi-api-cases.json>)
+android-api35-final.log · K06-time.txt · [наблюдения API](<pmi-api-cases.json>)
 
 ### К04 Целостность данных и обновление схемы
 
@@ -340,7 +340,7 @@
 
 **Получено.** Синтетическая запись прежней схемы перенесена: ID и порядок строк сохранились после двух инициализаций. Для фото PostgreSQL хранит SHA-256. Бинарные файлы проверяются отдельно. Перенесены два файла из BYTEA с прежними UUID и связями. Двойной запуск миграции, порядок состава, побайтовая сверка, публичное чтение и запреты 401/404 для приватного фото подтверждены. После повреждения контрольного файла подтверждён ответ 500 и восстановление из копии.
 
-[api-pytest.txt](<api-pytest.txt>) · [K04-migration.json](<K04-migration.json>) · [K14-restore.json](<K14-restore.json>) · [наблюдения API](<pmi-api-cases.json>)
+api-pytest.txt · K04-migration.json · K14-restore.json · [наблюдения API](<pmi-api-cases.json>)
 
 ### К05 Навигация, состояния экранов и ширина 360 dp
 
@@ -352,7 +352,7 @@
 
 **Получено.** При 360 dp пройдена цепочка «Каталог → Рецепт → Отзывы» и проверен возврат. Штатные тесты открыли историю, форму, диалог отмены и пустое избранное. Открылись подписка и карточка с длинным русским названием. Возврат сохранил нужный раздел. Во время задержанной записи кнопка сохранения была отключена. Проверены клавиатура, ошибка, повтор и индикатор загрузки.
 
-[android-api35-final.log](<android-api35-final.log>) · [K05-navigation.json](<K05-navigation.json>) · [K05-card.png](<K05-card.png>) · [K05-reviews.png](<K05-reviews.png>) · [K05-saving.png](<K05-saving.png>) · [K05-form-error.png](<K05-form-error.png>) · [K05-subscription.png](<K05-subscription.png>) · [K05-long-title.png](<K05-long-title.png>) · [K05-extra.json](<K05-extra.json>) · [F05-ingredient.png](<F05-ingredient.png>) · [K12-timeout.png](<K12-timeout.png>)
+android-api35-final.log · K05-navigation.json · [K05-card.png](<K05-card.png>) · [K05-reviews.png](<K05-reviews.png>) · [K05-saving.png](<K05-saving.png>) · [K05-form-error.png](<K05-form-error.png>) · [K05-subscription.png](<K05-subscription.png>) · [K05-long-title.png](<K05-long-title.png>) · K05-extra.json · [F05-ingredient.png](<F05-ingredient.png>) · [K12-timeout.png](<K12-timeout.png>)
 
 ### К06 Доступность, читаемость и русский интерфейс
 
@@ -364,7 +364,7 @@
 
 **Получено.** На Android при 130% открыты каталог и карточка на русском. Язык системы эмулятора en-US. Получено UTC: 11 дек. 2026, 12:15 / Europe/Moscow: 11 дек. 2026, 15:15 от форматтера Android. TalkBack запущен, состояние службы сохранено в журнале. Прослушивание всего порядка фокуса и проверка всех интерактивных элементов при увеличенном шрифте не подтверждены.
 
-[K06-K07.json](<K06-K07.json>) · [K06-time.txt](<K06-time.txt>) · [K06-talkback.txt](<K06-talkback.txt>) · [ui-K06-font130.png](<ui-K06-font130.png>) · [ui-K06-recipe130.png](<ui-K06-recipe130.png>) · [K06-talkback.png](<K06-talkback.png>)
+K06-K07.json · K06-time.txt · K06-talkback.txt · [ui-K06-font130.png](<ui-K06-font130.png>) · [ui-K06-recipe130.png](<ui-K06-recipe130.png>) · [K06-talkback.png](<K06-talkback.png>)
 
 ### К07 Версии Android и жизненный цикл
 
@@ -376,7 +376,7 @@
 
 **Получено.** Каталог, вход и группу прошли на обоих API. Сохранение ввода подтверждено при проверках: возврат из фона, поворот, возврат в портрет, отмена фото, сохранение формы при переключении имитации Wi-Fi. На API 29 открыт системный выбор фото и подтверждена его отмена. Для проверки восстановления запросов при смене сети требуется результат за пределами туннеля ADB.
 
-[android-api35-final.log](<android-api35-final.log>) · [android-api29-final.log](<android-api29-final.log>) · [android-api29-confirmation.log](<android-api29-confirmation.log>) · [K07-lifecycle.json](<K07-lifecycle.json>) · [api29-lifecycle/K07-lifecycle.json](<api29-lifecycle/K07-lifecycle.json>) · [K07-resume.png](<K07-resume.png>) · [K07-rotated.png](<K07-rotated.png>) · [api29-lifecycle/K07-picker.png](<api29-lifecycle/K07-picker.png>) · [K07-preserved-form.png](<K07-preserved-form.png>)
+android-api35-final.log · android-api29-final.log · android-api29-confirmation.log · K07-lifecycle.json · api29-lifecycle/K07-lifecycle.json · [K07-resume.png](<K07-resume.png>) · [K07-rotated.png](<K07-rotated.png>) · [api29-lifecycle/K07-picker.png](<api29-lifecycle/K07-picker.png>) · [K07-preserved-form.png](<K07-preserved-form.png>)
 
 ### К08 Хранение паролей, сессии и журналы
 
@@ -388,7 +388,7 @@
 
 **Получено.** Совпали параметры m=65536, t=3, p=4, длины соли и результата 16 и 32 байта. Соли двух аккаунтов с одинаковым паролем различаются. Сервер подтвердил параметры и уникальность солей Argon2id и отзыв сессии. Целевая проверка очистки сессии и всех журналов Android отсутствует.
 
-[android-api35-final.log](<android-api35-final.log>) · [наблюдения API](<pmi-api-cases.json>)
+android-api35-final.log · [наблюдения API](<pmi-api-cases.json>)
 
 ### К09 Задержка отображения каталога
 
@@ -400,7 +400,7 @@
 
 **Получено.** Android через ADB reverse выполнил 10 загрузок, максимум 0.634 с. В каждой итерации получены 20 элементов из 200, виден первый заголовок; прокрутка до 20-й карточки проверена отдельно. Отдельный HTTP-замер API, максимум 0.124291 с. Результат попытки использовать сетевой адрес эмулятора приведён отдельно. Стабильный Wi-Fi на Android-устройстве и норматив ПМИ в этом режиме не подтверждены.
 
-[K09-ADB.txt](<K09-ADB.txt>) · [K09-API.json](<K09-API.json>) · [K09-first.png](<K09-first.png>) · [K09-last.png](<K09-last.png>) · [K09-virtual-wifi.txt](<K09-virtual-wifi.txt>) · [android-api35-final.log](<android-api35-final.log>)
+K09-ADB.txt · K09-API.json · [K09-first.png](<K09-first.png>) · [K09-last.png](<K09-last.png>) · K09-virtual-wifi.txt · android-api35-final.log
 
 ### К10 Разделение четырёх одновременных сеансов
 
@@ -436,7 +436,7 @@
 
 **Получено.** Повтор после подтверждённой серверной записи вернул тот же ID 219; счётчик вырос ровно на 1. Потеря ответа и ожидание UI требуют отдельного замера. При задержке ответа 19 с Android через 17.39 с отобразил ошибку и «Повторить». Форма после ошибки осталась открыта. Два запроса с одним ключом вернули один идентификатор записи. В истории он найден один раз.
 
-[android-api35-final.log](<android-api35-final.log>) · [K05-K12-delayed-write.json](<K05-K12-delayed-write.json>) · [K12-proxy.json](<K12-proxy.json>) · [K12-history.json](<K12-history.json>) · [K12-timeout.png](<K12-timeout.png>) · [K12-retried.png](<K12-retried.png>) · [android-delayed-write-result.log](<android-delayed-write-result.log>) · [наблюдения API](<pmi-api-cases.json>)
+android-api35-final.log · K05-K12-delayed-write.json · K12-proxy.json · K12-history.json · [K12-timeout.png](<K12-timeout.png>) · [K12-retried.png](<K12-retried.png>) · android-delayed-write-result.log · [наблюдения API](<pmi-api-cases.json>)
 
 ### К13 Прерывание записи и перезапуск
 
@@ -448,7 +448,7 @@
 
 **Получено.** Управляемый HTTP 503 до фиксации оставил 3 попытки. Повтор сохранил ровно одну целую запись. После перезапуска API и БД отдельного стенда совпали рецепт, попытка и SHA-256 приватного фото, ответ восстановлен за 4.815 с.
 
-[operations.json](<operations.json>) · [K13-restart.json](<K13-restart.json>) · [K13-restart.log](<K13-restart.log>)
+operations.json · K13-restart.json · K13-restart.log
 
 ### К14 Резервирование и восстановление
 
@@ -460,7 +460,7 @@
 
 **Получено.** Резервный ZIP восстановлен на отдельном стенде за 19.815 с. Совпали содержимое контрольного рецепта и попытки, связи, число строк в проверенных таблицах и SHA-256 двух фото. Публичное фото доступно гостю, приватное участнику. Для гостя 401, для постороннего 404.
 
-[K14-restore.json](<K14-restore.json>) · [K14-restore.log](<K14-restore.log>)
+K14-restore.json · K14-restore.log
 
 ### К15 Развёртывание и комплект документации
 
@@ -472,7 +472,7 @@
 
 **Получено.** Чистый стенд Docker развернулся, установочный APK работает с API. П02 уточняет гостевое чтение и права. П03 описывает строковое хранение ингредиентов и шагов, снимок JSONB и фото в постоянном томе. Структура и вёрстка DOCX сохранены.
 
-[media-deploy-final.log](<media-deploy-final.log>) · [android-api35-final.log](<android-api35-final.log>) · [ТП ГеворгянНР КТбо3-7(2026) П02.docx](<ТП ГеворгянНР КТбо3-7(2026) П02.docx>) · [ТП ГеворгянНР КТбо3-7(26) П03.docx](<ТП ГеворгянНР КТбо3-7(26) П03.docx>)
+media-deploy-final.log · android-api35-final.log · ТП ГеворгянНР КТбо3-7(2026) П02.docx · ТП ГеворгянНР КТбо3-7(26) П03.docx
 
 ### К16 Обновление и разделение доступа к отчётности
 
@@ -484,7 +484,7 @@
 
 **Получено.** Android 1.0.0 обновлён поверх до 1.1.1. В приложении открыты избранное и история @anna до и после. Списки и история совпали. Сессия сохранилась. Роль отчётности читает представление, прямое чтение пользователей отклонено. Повтор экспорта за ту же дату оставил один CSV.
 
-[K16-upgrade.json](<K16-upgrade.json>) · [K16-favorite-before.png](<K16-favorite-before.png>) · [K16-favorite-after.png](<K16-favorite-after.png>) · [K16-history-before.png](<K16-history-before.png>) · [K16-history-after.png](<K16-history-after.png>) · [operations.json](<operations.json>)
+K16-upgrade.json · [K16-favorite-before.png](<K16-favorite-before.png>) · [K16-favorite-after.png](<K16-favorite-after.png>) · [K16-history-before.png](<K16-history-before.png>) · [K16-history-after.png](<K16-history-after.png>) · operations.json
 
 ### К17 Сквозной прогон, исследование и регрессия
 
@@ -496,4 +496,4 @@
 
 **Получено.** Штатные и контрольные тесты повторили связанные цепочки API и Android, включая историю, отзывы и исправленные сценарии. Новый полный 30-минутный исследовательский сеанс не проводился. В П05 записан отдельный сеанс для 1.1.0.
 
-[android-api35-final.log](<android-api35-final.log>) · [pmi-api-cases.json](<pmi-api-cases.json>)
+android-api35-final.log · [pmi-api-cases.json](<pmi-api-cases.json>)

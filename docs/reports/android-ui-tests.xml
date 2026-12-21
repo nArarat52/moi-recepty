@@ -1,6 +1,6 @@
-<?xml version='1.0' encoding='UTF-8' ?>
+<?xml version='1.0' encoding='utf-8'?>
 <testsuites tests="7" failures="0" errors="0" skipped="0" time="73.165" timestamp="2026-11-16T18:22:55" hostname="localhost">
-  <testsuite name="ru.recipe.app.AcceptanceUiTest" tests="7" failures="0" errors="0" skipped="0" time="71.168" timestamp="2026-11-16T18:22:55" hostname="localhost">
+  <testsuite name="ru.recipe.app.AcceptanceUiTest" tests="7" failures="0" errors="0" skipped="0" time="71.168" timestamp="2026-11-16T18:22:55">
     <properties>
       <property name="device" value="Medium_Phone(AVD) - 15" />
       <property name="flavor" value="" />

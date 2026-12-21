@@ -1,0 +1,57 @@
+{
+  "expired_group_is_read_only": {
+    "status": "pass",
+    "file": "android-targeted-final.log",
+    "line": 29
+  },
+  "form_validation_keeps_input": {
+    "status": "pass",
+    "file": "android-targeted-final.log",
+    "line": 43
+  },
+  "login_and_server_favorite": {
+    "status": "pass",
+    "file": "android-search-confirmation.log",
+    "line": 67
+  },
+  "guest_catalog_search_detail": {
+    "status": "pass",
+    "file": "android-search-confirmation.log",
+    "line": 81
+  },
+  "private_history_copy_and_cancel": {
+    "status": "pass",
+    "file": "android-search-confirmation.log",
+    "line": 95
+  },
+  "review_create_edit_delete": {
+    "status": "pass",
+    "file": "android-search-confirmation.log",
+    "line": 109
+  },
+  "reads_recover_after_idle_connection": {
+    "status": "pass",
+    "file": "android-search-confirmation.log",
+    "line": 123
+  },
+  "ingredientFiltersAndReset": {
+    "status": "pass",
+    "file": "android-targeted-final.log",
+    "line": 14
+  },
+  "sameInstantInTwoZones": {
+    "status": "pass",
+    "file": "android-search-confirmation.log",
+    "line": 163
+  },
+  "searchLengths": {
+    "status": "pass",
+    "file": "android-search-confirmation.log",
+    "line": 177
+  },
+  "catalogReloadLatencyAndFirstBatch": {
+    "status": "pass",
+    "file": "android-search-confirmation.log",
+    "line": 191
+  }
+}

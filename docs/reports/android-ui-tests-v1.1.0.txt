@@ -1,0 +1,8 @@
+
+ru.recipe.app.AcceptanceUiTest:.......
+
+Time: 174.068
+
+OK (7 tests)
+
+
